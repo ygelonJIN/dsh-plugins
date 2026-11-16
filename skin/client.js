@@ -1155,10 +1155,14 @@ body[data-ds-dark-theme] [class*="_markdown"] :not(pre)>code{color:#000!importan
       return ALPHA_RULES.find((rule) => rule.targetId === targetId) ?? null;
     }
 
-    // 对话区不止一层：centerCol、ConversationRoot，还可能有中间容器，每一层都吃同一个
-    // bg-base 且不透明。只调最外层会被里面挡回去，所以从会话内容往上走，把整条
-    // "背景就是 bg-base" 的链路都找出来一起调。结果缓存起来，拖动滑条时不再遍历 DOM。
+    // 对话区不止一层：centerCol、中间容器、ConversationRoot，每一层都吃同一个
+    // bg-base 且不透明。只调最外层会被里面挡回去，所以要把"背景就是 bg-base"的
+    // 整条链路都找出来一起调。结果缓存起来，重挂时不再反复遍历 DOM。
     const CHAT_BG = 'color-mix(in srgb,var(--dsw-alias-bg-base) VAR%,transparent)';
+
+    // 会话内容的落点：滚动区、输入区底座、消息行、输入框。这些元素的祖先链就是
+    // "内容到底踩在哪些背景层上"的确切答案，比猜结构可靠。
+    const CHAT_ANCHORS = '[data-conversation-scroll],[data-composer-seat],[data-chat-turn],[contenteditable="true"]';
 
     let chatNodesCache = [];
 
@@ -1172,6 +1176,16 @@ body[data-ds-dark-theme] [class*="_markdown"] :not(pre)>code{color:#000!importan
       return color;
     }
 
+    /**
+     * 收出对话区的背景层。做法不再猜层数，也不再只取"第一个锚点"：
+     * 从 centerCol 往下走，只顺着一件事走 —— 哪个子节点里装着会话内容
+     * （滚动区 / 输入区底座 / 消息行 / 输入框）。这条路上每一层只要
+     * 计算出来的 background-color 恰好等于 bg-base，就收下。
+     *
+     * 这么走对结构变化免疫：0.2.2-rc.3 把 centerCol 和 ConversationRoot 中间
+     * 隔了一层 mainPanel（本身没底色），旧版"从锚点往上走"会因为锚点吃不到、
+     * 兜底又只标到 mainPanel 这个空壳，于是对话区回落到官方实底。
+     */
     function markChatMain() {
       chatNodesCache = [];
       if (typeof document === 'undefined' || !document.body) return;
@@ -1186,46 +1200,64 @@ body[data-ds-dark-theme] [class*="_markdown"] :not(pre)>code{color:#000!importan
       if (center === null) return;
       const base = computedBaseColor();
       const found = [];
+      const push = (node) => {
+        if (found.indexOf(node) !== -1) return;
+        if (getComputedStyle(node).backgroundColor === base) found.push(node);
+      };
+      const isAnchor = (node) => node.matches(CHAT_ANCHORS);
+      const carriesAnchor = (node) => isAnchor(node) || node.querySelector(CHAT_ANCHORS) !== null;
 
-      // 从会话内容往上，收下每一层背景恰好是 bg-base 的容器。
-      const anchor = document.querySelector('[data-chat-turn], [contenteditable="true"]');
-      if (anchor !== null) {
-        let node = anchor.parentElement;
-        while (node !== null && node !== center.parentElement) {
-          if (getComputedStyle(node).backgroundColor === base && found.indexOf(node) === -1) found.push(node);
-          if (node === center) break;
-          node = node.parentElement;
+      push(center);
+
+      // 从列往下，只往"装着会话内容"的子树里走；锚点本身不再往里展开。
+      let level = [center];
+      for (let depth = 0; depth < 12 && level.length > 0; depth += 1) {
+        const next = [];
+        for (const node of level) {
+          for (const child of node.children) {
+            if (!carriesAnchor(child)) continue;
+            push(child);
+            if (!isAnchor(child)) next.push(child);
+          }
         }
+        level = next;
       }
-      // 兜底：没走通就退回到"最高那个直接子"。
-      if (found.length === 0) {
-        let tallest = null;
-        let height = 0;
-        for (const child of center.children) {
-          const box = child.getBoundingClientRect().height;
-          if (box > height) { height = box; tallest = child; }
-        }
-        if (tallest !== null) found.push(tallest);
-      }
-      for (const child of center.children) {
-        if (found.indexOf(child) === -1) child.removeAttribute('data-ys-chat-main');
-      }
-      for (const node of found) node.setAttribute('data-ys-chat-main', '');
+
       chatNodesCache = found;
+      for (const node of found) node.setAttribute('data-ys-chat-main', '');
+    }
+
+    // 排障入口：控制台里 `__ygelonChatLayers()` 看这次到底收到了哪几层、各是什么底色。
+    // 升级 DSH 后先看这里：只有一层（列本身）就说明内层又换了结构。
+    if (typeof window !== 'undefined') {
+      window.__ygelonChatLayers = () => chatNodesCache.map((node) => ({
+        cls: typeof node.className === 'string' ? node.className : '',
+        bg: getComputedStyle(node).backgroundColor,
+      }));
     }
 
     /**
      * 会话切换 / 冷启动都会重建主列内容，缓存的对话区背景层随之失效 —— 表现为
-     * “切一次对话，透明度就掉回官方”。这里只盯两件事：主列子树有增删（rAF 合并），
-     * 以及缓存节点已经脱离文档（isConnected === false）。流式输出只改文本、节点还在，
-     * 所以不会触发重跑。
+     * “切一次对话，透明度就掉回官方”。这里盯三件事：主列子树有增删（rAF 合并）、
+     * 缓存节点已经脱离文档（isConnected === false）、以及只收到 centerCol 一层
+     * （shell 见着了、会话内容还没挂，收早了）。流式输出只改文本、节点还在，
+     * 所以不会触发重跑。最后那项给个小预算，防止结构异常时反复空转。
      */
     function watchChatLayers(onRebuild) {
       if (typeof MutationObserver !== 'function' || typeof document === 'undefined') return () => {};
       let handle = 0;
+      let growthBudget = 8;
+      const stale = () => {
+        if (chatNodesCache.length === 0) return true;
+        if (chatNodesCache.some((node) => node.isConnected !== true)) return true;
+        if (growthBudget <= 0) return false;
+        const center = document.querySelector('[class*="centerCol"]');
+        const settled = center !== null && center.querySelector(CHAT_ANCHORS) !== null && chatNodesCache.length < 2;
+        if (settled) growthBudget -= 1;
+        return settled;
+      };
       const refresh = () => {
-        const stale = chatNodesCache.length === 0 || chatNodesCache.some((node) => node.isConnected !== true);
-        if (!stale) return;
+        if (!stale()) return;
         markChatMain();
         applyAlphas();
         // 切会话时官方会重写 body 上的 token 快照，我们的覆盖层随之失效（表现就是
@@ -1862,6 +1894,7 @@ body[data-ds-dark-theme] [class*="_markdown"] :not(pre)>code{color:#000!importan
           disposeLook = applyLook();
           applySurfaceFlags();
           applyPaintVars();
+          markChatMain();
           applyAlphas();
           clearGroupTints();
           syncFavicon();
@@ -2006,6 +2039,11 @@ body[data-ds-dark-theme] [class*="_markdown"] :not(pre)>code{color:#000!importan
             anchor: '侧栏列 [class*="sidebarCol"]',
             impact: '侧栏透明度、行底色、图标按钮的规则全部失效',
             probe: () => document.querySelector('[class*="sidebarCol"]') !== null,
+          },
+          {
+            anchor: '对话区列 [class*="centerCol"]',
+            impact: '对话区透明度整条失效（列名改了，规则和标层都找不到锚点）',
+            probe: () => document.querySelector('[class*="centerCol"]') !== null,
           },
           {
             anchor: '侧栏行 data-row-key',

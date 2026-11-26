@@ -28,6 +28,8 @@ window.__ModuleLoader__.load({
         'menu.unmark': 'Unmark',
         'spinner.running': 'Running',
         'spinner.runningCount': 'Running: {count}',
+        'done.completed': 'Completed',
+        'done.completedCount': 'Completed, unread: {count}',
         'toast.failed': 'Could not save the mark ({message}).',
         'error.unknown': 'unknown error',
       },
@@ -36,6 +38,8 @@ window.__ModuleLoader__.load({
         'menu.unmark': '取消标记',
         'spinner.running': '正在运行',
         'spinner.runningCount': '正在运行 {count} 个',
+        'done.completed': '已完成',
+        'done.completedCount': '已完成未读 {count} 个',
         'toast.failed': '标注没有保存成功（{message}）。',
         'error.unknown': '未知错误',
       },
@@ -85,6 +89,10 @@ body{
 /* 跑完还没看（官方 completionUnread → 状态点 data-state=done）的会话行同色同浓度。
    注意 StateDot 只有 ongoing 是 svg，done/idle/warning 都是 span，所以这里不能写 svg[...]。 */
 [data-row-key^=session][data-row-key][data-row-key]:not([aria-selected=true]):has([data-state=done]){background:var(--sm-run-fill,color-mix(in srgb,var(--dsw-alias-state-business-primary) 30%,transparent))}
+/* 工作区的完成态：跟子会话一样的 30% 底；逻辑跟运行态一样按子会话汇总——
+   任一子会话“跑完未读”就给工作区打上，打开该会话后官方清掉 completionUnread，标记随之消失。
+   运行中的工作区优先，两个标记不叠加。 */
+[data-row-key][data-row-key][data-sm-done]:not([aria-selected=true]){background:var(--sm-run-fill,color-mix(in srgb,var(--dsw-alias-state-business-primary) 30%,transparent))}
 /* 运行行只加粗，不改颜色：主色调成白色时标题会变白、在浅底上看不清。 */
 [data-row-key][data-sm-running] [data-sm-title]{font-weight:600}
 [data-row-key][data-sm-mark] [data-sm-title]{text-decoration:underline;text-decoration-color:#000;text-decoration-thickness:2px;text-underline-offset:3px}
@@ -99,6 +107,7 @@ body{
 [data-row-key][data-row-key][data-row-key][aria-selected=true] [class*="_folder"],
 [data-row-key][data-row-key][data-row-key][aria-selected=true] [class*="_chevron"],
 [data-row-key][data-row-key][data-row-key][aria-selected=true] .sm-run,
+[data-row-key][data-row-key][data-row-key][aria-selected=true] .sm-done,
 [data-row-key][data-row-key][data-row-key][aria-selected=true] svg[data-state=ongoing]{color:var(--dsw-alias-label-on-color)}
 /* 悬停才露出来的行内动作按钮（省略号 / 置顶 / 归档）图标写死在官方按钮上（灰），
    压在实心蓝上读不清；选中行里点名它俩的 svg 翻白。官方类名沿用 skin 时代的锚点：
@@ -115,6 +124,10 @@ body{
 [data-row-key][data-row-key][data-row-key][aria-selected=true][data-sm-mark] [data-sm-title]{text-decoration-color:var(--dsw-alias-label-on-color)}
 [data-row-key^=session] svg[data-state=ongoing]{color:var(--dsw-alias-label-primary);transform:scale(1.25)}
 .sm-run{display:inline-flex;align-items:center;gap:2px;height:20px;flex:none;color:var(--dsw-alias-label-primary)}
+/* 工作区的完成标记：绿点（跟子会话的 done 点同一个色 token）+ 未读数量，跟转圈位置一致。 */
+.sm-done{display:inline-flex;align-items:center;gap:3px;height:20px;flex:none;color:var(--dsw-alias-state-success-primary)}
+.sm-done-dot{width:10px;height:10px;border-radius:50%;background:currentColor;flex:none}
+.sm-done-count{font-size:11px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;color:currentColor}
 /* 工作区行的文件夹图标（含当前工作区那份 folderActive）也用文字色，别跟主色跑。 */
 [data-row-key^="workspace:"] [class*="_folder"],
 [data-row-key^="workspace:"] [class*="_chevron"]{color:var(--dsw-alias-label-primary)}
@@ -122,6 +135,7 @@ body{
 /* 选中 / 运行中 / 跑完没看：标题统一加深加粗，整行只有底色不同。 */
 [data-row-key][aria-selected=true] [data-sm-title],
 [data-row-key][data-sm-running] [data-sm-title],
+[data-row-key][data-sm-done] [data-sm-title],
 [data-row-key^=session]:has([data-state=done]) [data-sm-title]{
   color:var(--dsw-alias-label-primary);font-weight:700
 }
@@ -153,6 +167,10 @@ body{
       + '<circle class="sm-spin-track" cx="12" cy="12" r="9"></circle>'
       + '<circle class="sm-spin-arc" cx="12" cy="12" r="9" stroke-dasharray="16 60"></circle>'
       + '</g></svg>';
+
+    /** Same shape and color token as the shipped "done" dot, so a Workspace
+     *  reads exactly like its finished session row. */
+    const DONE_DOT = '<span class="sm-done-dot" aria-hidden="true"></span>';
 
     // Menu-row icons drawn in the plugin so they survive official icon
     // renames; stroke follows currentColor like the shipped outline icons.
@@ -186,7 +204,7 @@ body{
 
     let snapshot = { toast: null };
     const listeners = new Set();
-    const runtime = { sessions: null, workspaces: null };
+    const runtime = { sessions: null, workspaces: null, uiSession: null };
     let channel = null;
     let fallbackTranslate = (key) => key;
     let marks = { sessions: {}, workspaces: {} };
@@ -303,6 +321,44 @@ body{
       return running;
     }
 
+    function completedSessionIds() {
+      const done = new Set();
+      const status = runtime.uiSession?.sessionStatus;
+      try {
+        const snapshotNow = status?.getSnapshot?.();
+        if (snapshotNow instanceof Map) {
+          for (const [id, value] of snapshotNow) {
+            if (value?.completionUnread === true) done.add(id);
+          }
+          return done;
+        }
+      } catch {
+        // Fall through to the DOM below.
+      }
+      // 兜底：uiSession 服务缺位时直接读会话行上的官方 done 点。
+      if (typeof document !== 'undefined') {
+        for (const row of document.querySelectorAll('[data-row-key^="session:"]')) {
+          if (row.querySelector('[data-state="done"]') !== null) {
+            done.add(row.getAttribute('data-row-key').slice('session:'.length));
+          }
+        }
+      }
+      return done;
+    }
+
+    function completedWorkspaceCounts(completed, running) {
+      const counts = new Map();
+      for (const item of workspaceItems() ?? []) {
+        let count = 0;
+        for (const sessionId of item.sessionIds ?? []) {
+          if (running.has(sessionId)) continue;
+          if (completed.has(sessionId)) count += 1;
+        }
+        if (count > 0) counts.set(item.workspaceId, count);
+      }
+      return counts;
+    }
+
     function runningWorkspaceCounts(running) {
       const counts = new Map();
       for (const item of workspaceItems() ?? []) {
@@ -355,6 +411,33 @@ body{
       row.querySelector(':scope > .sm-run')?.remove();
     }
 
+    /** Green dot + unread count in the same slot as the running spinner. */
+    function ensureDoneBadge(row, count) {
+      let badge = row.querySelector(':scope > .sm-done');
+      for (const extra of row.querySelectorAll('.sm-done')) if (extra !== badge) extra.remove();
+      if (badge === null) {
+        badge = document.createElement('span');
+        badge.className = 'sm-done';
+        badge.innerHTML = DONE_DOT;
+        row.insertBefore(badge, row.children[2] ?? null);
+      }
+      badge.setAttribute('role', 'img');
+      badge.setAttribute('aria-label', format(fallbackTranslate('done.completedCount'), { count }));
+      let digit = badge.querySelector(':scope > .sm-done-count');
+      if (digit === null) {
+        digit = document.createElement('span');
+        digit.className = 'sm-done-count';
+        digit.setAttribute('aria-hidden', 'true');
+        badge.appendChild(digit);
+      }
+      const text = String(count);
+      if (digit.textContent !== text) digit.textContent = text;
+    }
+
+    function dropDoneBadge(row) {
+      row.querySelector(':scope > .sm-done')?.remove();
+    }
+
     function decorate() {
       decorateHandle = 0;
       if (typeof document === 'undefined') return;
@@ -363,6 +446,7 @@ body{
       for (const stale of document.querySelectorAll('.sm-spin')) stale.remove();
       const running = runningSessionIds();
       const runningWorkspaces = runningWorkspaceCounts(running);
+      const doneWorkspaces = completedWorkspaceCounts(completedSessionIds(), running);
       for (const row of document.querySelectorAll('[data-row-key^="session:"]')) {
         const id = row.getAttribute('data-row-key').slice('session:'.length);
         const color = marks.sessions[id]?.color;
@@ -383,10 +467,20 @@ body{
         }
         if (count > 0) {
           row.setAttribute('data-sm-running', '1');
+          row.removeAttribute('data-sm-done');
+          dropDoneBadge(row);
           ensureRunBadge(row, count);
         } else {
           row.removeAttribute('data-sm-running');
           dropRunBadge(row);
+          const doneCount = doneWorkspaces.get(id) ?? 0;
+          if (doneCount > 0) {
+            row.setAttribute('data-sm-done', '1');
+            ensureDoneBadge(row, doneCount);
+          } else {
+            row.removeAttribute('data-sm-done');
+            dropDoneBadge(row);
+          }
         }
         const title = titleSpan(row, 'workspace');
         if (title !== null) title.setAttribute('data-sm-title', '');
@@ -876,6 +970,11 @@ body{
         fallbackTranslate = ctx.locale.bind(NS);
         runtime.sessions = ctx.sessions;
         try {
+          runtime.uiSession = typeof ctx.get === 'function' ? ctx.get('uiSession') ?? null : null;
+        } catch {
+          runtime.uiSession = null;
+        }
+        try {
           runtime.workspaces = typeof ctx.get === 'function' ? ctx.get('workspaces') : ctx.workspaces;
         } catch {
           runtime.workspaces = ctx.workspaces ?? null;
@@ -955,6 +1054,7 @@ body{
           };
           subscribe(runtime.sessions?.list);
           subscribe(runtime.workspaces?.list);
+          subscribe(runtime.uiSession?.sessionStatus);
           return () => {
             for (const dispose of subscriptions) {
               try { dispose(); } catch { /* a torn-down store is already gone */ }

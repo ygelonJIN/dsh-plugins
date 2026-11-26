@@ -34,7 +34,7 @@ window.__ModuleLoader__.load({
         'changes.note': 'Workspace numbers are uncommitted changes against HEAD; session numbers sum each turn and include repeated edits.',
         'changes.failed': 'changes unavailable',
         'changes.failedTitle': 'Local change stats unavailable',
-        'changes.failedNote': 'The local ledger plugin (@local/workspace-ledger) returned no data: its route may have been renamed, the plugin may be inactive, or the Host refused the request. Other readings are unaffected.',
+        'changes.failedNote': 'The local ledger plugin (@local/usage-cost-ledger) returned no data: its route may have been renamed, the plugin may be inactive, or the Host refused the request. Other readings are unaffected.',
         'dialog.context': 'Context used',
         'dialog.contextWindow': 'Context window',
         'dialog.projected': 'Next request (est.)',
@@ -72,7 +72,7 @@ window.__ModuleLoader__.load({
         'changes.note': '工作区数字是相对 HEAD 的未提交改动；会话数字按轮累加，含反复修改。',
         'changes.failed': '改动统计失效',
         'changes.failedTitle': '本地改动统计不可用',
-        'changes.failedNote': '本地统计插件（@local/workspace-ledger）没有返回数据：可能接口改名、插件未激活，或 Host 拒绝了这个请求。其它统计不受影响。',
+        'changes.failedNote': '本地统计插件（@local/usage-cost-ledger）没有返回数据：可能接口改名、插件未激活，或 Host 拒绝了这个请求。其它统计不受影响。',
         'dialog.context': '上下文占用',
         'dialog.contextWindow': '上下文容量',
         'dialog.projected': '下一轮预计',
@@ -500,7 +500,7 @@ button.uc-pill:hover,button.uc-pill[aria-expanded=true]{background:var(--dsw-ali
         const load = async () => {
           try {
             const query = new URLSearchParams({ sessionId });
-            const response = await fetch('api/workspace-ledger.summary?' + query.toString(), { signal: controller.signal });
+            const response = await fetch('api/usage-cost-ledger.summary?' + query.toString(), { signal: controller.signal });
             if (!response.ok) throw new Error(String(response.status));
             const data = await response.json();
             if (cancelled) return;

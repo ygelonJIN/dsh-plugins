@@ -154,12 +154,12 @@ const seeded = (overrides = {}) => JSON.stringify({
 
 // 2c. 旧基线里带着纯宿主缺项，但真缺一个客户端插件：仍然要点名
 {
-  const fewer = ALL.filter((name) => name !== '@local/sidebar-marks');
+  const fewer = ALL.filter((name) => name !== '@local/ygelon-skin');
   const env = makeEnv({ version: '0.2.1-rc.3', ids: fewer,
     storage: { 'dsh.self-check.watch': seeded({ missing: HOSTS }) } });
   activate(env);
   check('真缺客户端插件仍会弹', alertCount(env) === 1, 'got ' + alertCount(env));
-  check('提示只点名真缺的客户端插件', /sidebar-marks/.test(alertText(env)), alertText(env).slice(0, 200));
+  check('提示只点名真缺的客户端插件', /ygelon-skin/.test(alertText(env)), alertText(env).slice(0, 200));
 }
 
 // 3. 升级了：弹一条，带版本号
@@ -173,17 +173,17 @@ const seeded = (overrides = {}) => JSON.stringify({
 
 // 4. 少了一个插件：弹一条并点名
 {
-  const fewer = ALL.filter((name) => name !== '@local/skin');
+  const fewer = ALL.filter((name) => name !== '@local/prompt-inject');
   const env = makeEnv({ version: '0.2.1-rc.3', ids: fewer,
     storage: { 'dsh.self-check.watch': seeded() } });
   activate(env);
   check('少插件时弹一条', alertCount(env) === 1, 'got ' + alertCount(env));
-  check('提示里点名缺的包', /skin/.test(alertText(env)), alertText(env).slice(0, 200));
+  check('提示里点名缺的包', /prompt-inject/.test(alertText(env)), alertText(env).slice(0, 200));
 }
 
 // 5. 提示没被确认（用户直接关窗口）：下次启动还弹
 {
-  const fewer = ALL.filter((name) => name !== '@local/skin');
+  const fewer = ALL.filter((name) => name !== '@local/prompt-inject');
   const env = makeEnv({ version: '0.2.1-rc.3', ids: fewer,
     storage: { 'dsh.self-check.watch': seeded() } });
   activate(env);
@@ -195,7 +195,7 @@ const seeded = (overrides = {}) => JSON.stringify({
 
 // 6. 点过「知道了」：基线推进，同样条件不再弹
 {
-  const fewer = ALL.filter((name) => name !== '@local/skin');
+  const fewer = ALL.filter((name) => name !== '@local/prompt-inject');
   const first = makeEnv({ version: '0.2.1-rc.3', ids: fewer,
     storage: { 'dsh.self-check.watch': seeded() } });
   activate(first);
@@ -203,7 +203,7 @@ const seeded = (overrides = {}) => JSON.stringify({
 
   // 模拟点「知道了」：基线推进到当前状态
   const acked = JSON.stringify({
-    version: '0.2.1-rc.3', plugins: fewer, missing: ['@local/skin'], at: 2,
+    version: '0.2.1-rc.3', plugins: fewer, missing: ['@local/prompt-inject'], at: 2,
   });
   const again = makeEnv({ version: '0.2.1-rc.3', ids: fewer,
     storage: { 'dsh.self-check.watch': acked } });

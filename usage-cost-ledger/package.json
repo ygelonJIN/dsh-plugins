@@ -1,5 +1,5 @@
 {
-  "name": "@local/workspace-ledger",
+  "name": "@local/usage-cost-ledger",
   "version": "1.0.0",
   "private": true,
   "type": "module",

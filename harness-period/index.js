@@ -59,6 +59,7 @@ function emptyClockConfig(file) {
     peakWindows: DEFAULT_WINDOWS,
     weekdays: DEFAULT_WEEKDAYS,
     holidays: [],
+    workdays: [],
     source: file,
   };
 }
@@ -76,6 +77,11 @@ function buildClockConfig(file, raw) {
     ? off.weekdays.filter((value) => Number.isInteger(value) && value >= 1 && value <= 7)
     : [];
   const holidays = Array.isArray(off.holidays) ? off.holidays.filter(isDateKey) : [];
+  // 调休上班日（补班日）：法定周末但要上班的那几天，按工作日判峰谷。
+  const rawWorkdays = Array.isArray(off.workdays)
+    ? off.workdays
+    : (Array.isArray(off.makeup_workdays) ? off.makeup_workdays : off.workday_dates);
+  const workdays = Array.isArray(rawWorkdays) ? rawWorkdays.filter(isDateKey) : [];
   return {
     timezone: typeof off.timezone === 'string' && off.timezone.trim() !== ''
       ? off.timezone.trim()
@@ -83,6 +89,7 @@ function buildClockConfig(file, raw) {
     peakWindows: windows.length > 0 ? windows : DEFAULT_WINDOWS,
     weekdays: weekdays.length > 0 ? weekdays : DEFAULT_WEEKDAYS,
     holidays,
+    workdays,
     source: file,
   };
 }

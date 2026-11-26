@@ -11,14 +11,17 @@ globalThis.window = {
 };
 
 await import('../client.js');
-assert.equal(entry.id, '@local/sidebar-marks');
+assert.equal(entry.id, '@local/ygelon-skin');
 
 const React = {
   createElement: (type, props, ...children) => ({ type, props, children }),
   useState: (value) => [value, () => {}],
   useEffect: () => {},
+  useRef: (value) => ({ current: value }),
+  forwardRef: (render) => render,
   Fragment: 'Fragment',
 };
+
 const primitives = {
   MenuItemButton: 'MenuItemButton',
   Toast: 'Toast',
@@ -67,14 +70,17 @@ module.apply(ctx);
 assert.deepEqual(
   slots.map((slot) => `${slot.configuration.name}:${slot.configuration.id}`),
   [
-    'sidebar.workspaces.session.menu.item:sidebar-marks.mark',
-    'shell.overlay:sidebar-marks.overlay',
+    'sidebar.workspaces.session.menu.item:ygelon-skin.mark',
+    'shell.overlay:ygelon-skin.overlay',
+    'sidebar.brand.mark:ygelon-skin.brand.mark',
+    'sidebar.brand.name:ygelon-skin.brand.name',
+    'conversation.hero.brand.mark:ygelon-skin.brand.mark',
   ],
 );
 
 // The Session menu row toggles the mark through the shipped MenuItemButton,
 // closing the row menu first.
-const markItem = slots.find((slot) => slot.configuration.id === 'sidebar-marks.mark').component;
+const markItem = slots.find((slot) => slot.configuration.id === 'ygelon-skin.mark').component;
 let menuClosed = false;
 const row = markItem({
   sessionId: 'session-aaaa',
@@ -89,7 +95,7 @@ row.props.onSelect();
 assert.equal(menuClosed, true, 'the row menu closes on select');
 
 // The overlay only carries the failure Toast; with no failure it renders nothing.
-const overlay = slots.find((slot) => slot.configuration.id === 'sidebar-marks.overlay').component;
+const overlay = slots.find((slot) => slot.configuration.id === 'ygelon-skin.overlay').component;
 assert.equal(overlay({ t: (key) => key }), null);
 
 for (const dispose of cleanups) {

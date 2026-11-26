@@ -1,5 +1,5 @@
 window.__ModuleLoader__.load({
-  id: '@local/sidebar-marks',
+  id: '@local/ygelon-skin',
   factory(require) {
     const React = require('react');
     const h = React.createElement;
@@ -8,11 +8,11 @@ window.__ModuleLoader__.load({
     // identical to the shipped menus and notices.
     const { MenuItemButton, Toast } = require('@deepseek-ai/dsh-client-ui-primitives');
 
-    const NS = 'sidebar-marks';
-    const CHANNEL = 'sidebar-marks';
-    const STYLE_ID = '@local/sidebar-marks/styles';
-    const STATE_ROUTE = 'api/sidebar-marks.state';
-    const MARK_ROUTE = 'api/sidebar-marks.mark';
+    const NS = 'ygelon-skin';
+    const CHANNEL = 'ygelon-skin';
+    const STYLE_ID = '@local/ygelon-skin/styles';
+    const STATE_ROUTE = 'api/ygelon-skin.state';
+    const MARK_ROUTE = 'api/ygelon-skin.mark';
     const TOAST_MS = 4000;
     const MENU_WINDOW_MS = 1500;
 
@@ -63,24 +63,44 @@ window.__ModuleLoader__.load({
    on body, and the rules below still carry an inline fallback. */
 body{
   --sm-frame:color-mix(in srgb,var(--dsw-alias-label-primary) 22%,transparent);
-  --sm-frame-fill:color-mix(in srgb,var(--dsw-alias-label-primary) 5%,transparent);
+  /* 工作区组卡片：纯白实底（浅色主题下官方卡片色就是 #fff；深色跟着变深，
+     不会在暗色侧栏上留一块白板）。原来是 5% 文字色，压在玻璃侧栏上发灰。 */
+  --sm-frame-fill:var(--dsw-alias-bg-layer-1);
   --sm-frame-shadow:0 0 14px rgba(0,0,0,.10);
   --sm-frame-lift:inset 0 1px 0 rgba(255,255,255,.22);
-  /* 透明白，不跟主色走：浅色/深色主题下都是同一层提亮，主色改成什么都不会串色。 */
-  --sm-open-fill:#fff;
-  --sm-run-fill:rgba(255,255,255,.4);
+  /* 选中 / 运行中 / 悬停都用官方品牌蓝（深色主题自动换成浅一档的蓝）。
+     选中 = 不透明实色（行内文字随之翻白，见下面的 label-on-color 规则）；
+     运行中 / 完成未读 30%，悬停 15%。 */
+  --sm-open-fill:var(--dsw-alias-state-business-primary);
+  --sm-run-fill:color-mix(in srgb,var(--dsw-alias-state-business-primary) 30%,transparent);
+  --sm-hover-fill:color-mix(in srgb,var(--dsw-alias-state-business-primary) 15%,transparent);
 }
-[data-row-key][data-row-key][data-sm-running]:not([aria-selected=true]){background:var(--sm-run-fill,rgba(255,255,255,.5))}
+@media (hover:hover){
+  /* 悬停：官方读 --dsw-alias-interactive-bg-hover（灰白），这里只换侧栏行。
+     双重属性 + :hover 抬到 (0,4,0)，压过官方 .sessionRow:hover 的 (0,2,0)；
+     放在运行/完成规则之前，那两档同 specificity 但后写，浓度更高。 */
+  [data-row-key][data-row-key]:hover:not([aria-selected=true]){background:var(--sm-hover-fill,color-mix(in srgb,var(--dsw-alias-state-business-primary) 15%,transparent))}
+}
+[data-row-key][data-row-key][data-sm-running]:not([aria-selected=true]){background:var(--sm-run-fill,color-mix(in srgb,var(--dsw-alias-state-business-primary) 30%,transparent))}
 /* 跑完还没看（官方 completionUnread → 状态点 data-state=done）的会话行同色同浓度。
    注意 StateDot 只有 ongoing 是 svg，done/idle/warning 都是 span，所以这里不能写 svg[...]。 */
-[data-row-key^=session][data-row-key][data-row-key]:not([aria-selected=true]):has([data-state=done]){background:var(--sm-run-fill,rgba(255,255,255,.5))}
+[data-row-key^=session][data-row-key][data-row-key]:not([aria-selected=true]):has([data-state=done]){background:var(--sm-run-fill,color-mix(in srgb,var(--dsw-alias-state-business-primary) 30%,transparent))}
 /* 运行行只加粗，不改颜色：主色调成白色时标题会变白、在浅底上看不清。 */
 [data-row-key][data-sm-running] [data-sm-title]{font-weight:600}
 [data-row-key][data-sm-mark] [data-sm-title]{text-decoration:underline;text-decoration-color:#000;text-decoration-thickness:2px;text-underline-offset:3px}
-/* 选中行只改底色：标题颜色、字重、转圈、运行数字都保持平时那样（用户明确要求“字体颜色不要变”）。 */
 /* 选中行永远赢：三重属性抬 specificity，且排在所有运行/完成规则之后；
    “正在运行 + 被选中”必须显示选中的浓度。 */
-[data-row-key][data-row-key][data-row-key][aria-selected=true]{background:var(--sm-open-fill,#fff)!important}
+[data-row-key][data-row-key][data-row-key][aria-selected=true]{background:var(--sm-open-fill,var(--dsw-alias-state-business-primary))!important}
+/* 选中行是实心品牌蓝，行内文字/图标翻成 on-color（白），否则近黑压在蓝上读不清。
+   行本身给 color 让 currentColor 的图标跟着走，再点名几个自己写死颜色的子节点。 */
+[data-row-key][data-row-key][aria-selected=true]{color:var(--dsw-alias-label-on-color)}
+[data-row-key][data-row-key][data-row-key][aria-selected=true] [data-sm-title],
+[data-row-key][data-row-key][data-row-key][aria-selected=true] [class*="_time"],
+[data-row-key][data-row-key][data-row-key][aria-selected=true] [class*="_folder"],
+[data-row-key][data-row-key][data-row-key][aria-selected=true] [class*="_chevron"],
+[data-row-key][data-row-key][data-row-key][aria-selected=true] .sm-run,
+[data-row-key][data-row-key][data-row-key][aria-selected=true] svg[data-state=ongoing]{color:var(--dsw-alias-label-on-color)}
+[data-row-key][data-row-key][data-row-key][aria-selected=true][data-sm-mark] [data-sm-title]{text-decoration-color:var(--dsw-alias-label-on-color)}
 [data-row-key^=session] svg[data-state=ongoing]{color:var(--dsw-alias-label-primary);transform:scale(1.25)}
 .sm-run{display:inline-flex;align-items:center;gap:2px;height:20px;flex:none;color:var(--dsw-alias-label-primary)}
 /* 工作区行的文件夹图标（含当前工作区那份 folderActive）也用文字色，别跟主色跑。 */
@@ -224,7 +244,7 @@ body{
       try {
         adoptState(await request(STATE_ROUTE, { method: 'GET' }));
       } catch (error) {
-        console.warn('[sidebar-marks] state load failed:', error);
+        console.warn('[ygelon-skin] state load failed:', error);
       }
     }
 
@@ -236,7 +256,7 @@ body{
         }));
         broadcast();
       } catch (error) {
-        console.warn('[sidebar-marks] mark save failed:', error);
+        console.warn('[ygelon-skin] mark save failed:', error);
         publish({ ...snapshot, toast: { message: messageOf(error) } });
       }
     }
@@ -672,6 +692,172 @@ body{
       });
     }
 
+    // ── 品牌位（原 @local/skin 并入，2026-11-26）──────────────────────────
+    // 只做四件事：侧栏标志 + 名称、空会话标志 + 标语、浏览器标题后缀、favicon。
+    // 不做配色、不做透明度、没有外观页——背景全部走官方 token；
+    // 为什么这样定，见经验文档「透明只覆盖两条容器」。
+    const BRAND = 'ygelon';
+    const BRAND_TAIL = 'Harness';
+    const BRAND_TEXT = BRAND + ' ' + BRAND_TAIL;
+    const SLOGAN = 'All For Humans';
+    const BRAND_ICON = 'M3 3H21M12 3V12M12 12H21M12 12V21H3V12Z';
+    const TITLE_SEPARATOR = ' — ';
+    const BRAND_PRIORITY = -1;
+    // 官方空会话标语（中英各一条）；结构锚定失败时按这两句兜底替换。
+    const SLOGANS = ['探索未至之境', 'Into the Unknown'];
+
+    const BrandMark = React.forwardRef(function BrandMark({ size = 24 }, ref) {
+      return h('svg', {
+        ref,
+        width: size,
+        height: size,
+        viewBox: '0 0 24 24',
+        fill: 'none',
+        focusable: 'false',
+        'aria-hidden': 'true',
+        style: { display: 'block' },
+      },
+        h('path', {
+          d: BRAND_ICON,
+          stroke: 'currentColor',
+          strokeWidth: 4,
+          strokeLinecap: 'square',
+          strokeLinejoin: 'miter',
+        }),
+      );
+    });
+
+    /** 侧栏品牌名：两段，替换官方 “DeepSeek Harness”。 */
+    function BrandName() {
+      const shared = {
+        fontFamily: 'var(--dsw-font-family-brand)',
+        fontSize: '20px',
+        lineHeight: '24px',
+        letterSpacing: '0.01em',
+      };
+      return h('span', {
+        style: { display: 'inline-flex', alignItems: 'center', gap: '6px', whiteSpace: 'nowrap' },
+      },
+        h('span', { style: { ...shared, fontWeight: 600, color: 'var(--dsw-alias-label-primary)' } }, BRAND),
+        h('span', { style: { ...shared, fontWeight: 400, color: 'var(--dsw-alias-label-secondary)' } }, BRAND_TAIL),
+      );
+    }
+
+    function rewriteSlogan(root) {
+      if (root === null || root === undefined) return;
+      if (root.nodeType === 3) {
+        const text = root.data;
+        if (!SLOGANS.some((s) => text.includes(s))) return;
+        let next = text;
+        for (const s of SLOGANS) next = next.split(s).join(SLOGAN);
+        if (next !== text) root.data = next;
+        return;
+      }
+      if (root.nodeType !== 1) return;
+      const all = root.textContent;
+      if (all === null || !SLOGANS.some((s) => all.includes(s))) return;
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      const nodes = [];
+      for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) nodes.push(node);
+      for (const node of nodes) rewriteSlogan(node);
+    }
+
+    // 空会话标语是 conversation 包的语言字典，同 namespace 不能再注册，只能接管 DOM。
+    // 主路径是结构锚定（HeroSlogan），这里留一份按已知文案替换的兜底。
+    function installSloganFallback(ctx) {
+      ctx.effect(() => {
+        if (typeof document === 'undefined' || document.body === null) return;
+        const observer = new MutationObserver((records) => {
+          for (const record of records) {
+            if (record.type === 'characterData') {
+              rewriteSlogan(record.target);
+            } else {
+              for (const node of record.addedNodes) rewriteSlogan(node);
+            }
+          }
+        });
+        observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+        rewriteSlogan(document.body);
+        return () => observer.disconnect();
+      });
+    }
+
+    // 标题只换 “ — ” 后面那段，保留会话标题；官方改产品名也不影响这里。
+    function syncTitle() {
+      if (typeof document === 'undefined' || typeof document.title !== 'string') return;
+      const current = document.title;
+      const at = current.lastIndexOf(TITLE_SEPARATOR);
+      const next = at === -1 ? BRAND_TEXT : current.slice(0, at + TITLE_SEPARATOR.length) + BRAND_TEXT;
+      if (next !== current) document.title = next;
+    }
+
+    // favicon 用品牌 mark；颜色写死（这里没有主色引擎了），浅色页签上要看得见。
+    function brandFavicon() {
+      return 'data:image/svg+xml,' + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">'
+        + '<path d="' + BRAND_ICON + '" stroke="#111" stroke-width="4" stroke-linecap="square" stroke-linejoin="miter"/>'
+        + '</svg>',
+      );
+    }
+
+    function installBrowserBrand(ctx) {
+      ctx.effect(() => {
+        if (typeof document === 'undefined') return;
+        const title = document.querySelector('head > title');
+        if (title === null) return;
+        const observer = new MutationObserver(syncTitle);
+        observer.observe(title, { childList: true, characterData: true, subtree: true });
+        syncTitle();
+        return () => observer.disconnect();
+      });
+
+      ctx.effect(() => {
+        if (typeof document === 'undefined') return;
+        const links = [...document.querySelectorAll('link[rel="icon"]')];
+        const previous = links.map((link) => link.getAttribute('href'));
+        const href = brandFavicon();
+        for (const link of links) link.setAttribute('href', href);
+        return () => {
+          links.forEach((link, i) => {
+            if (previous[i] === null) link.removeAttribute('href');
+            else link.setAttribute('href', previous[i]);
+          });
+        };
+      });
+    }
+
+    // 从 hero 标志往上找同级的标语节点，直接接管文本：不看官方写的是什么。
+    // 官方重排 hero 结构时才退到上面的文案兜底。
+    function useHeroSlogan(ref) {
+      React.useEffect(() => {
+        const svg = ref.current;
+        if (svg === null || svg === undefined) return undefined;
+        const hitbox = svg.parentElement;
+        const headline = hitbox === null ? null : hitbox.parentElement;
+        const group = headline === null ? null : headline.lastElementChild;
+        const target = group === null ? null : group.firstElementChild;
+        if (target === null) return undefined;
+        const sync = () => {
+          const node = target.firstChild;
+          if (node !== null && node.nodeType === 3) {
+            if (node.data !== SLOGAN) node.data = SLOGAN;
+            return;
+          }
+          if (target.textContent !== SLOGAN) target.textContent = SLOGAN;
+        };
+        const observer = new MutationObserver(sync);
+        observer.observe(target, { childList: true, characterData: true, subtree: true });
+        sync();
+        return () => observer.disconnect();
+      }, [ref]);
+    }
+
+    function HeroMark({ size = 24 }) {
+      const ref = React.useRef(null);
+      useHeroSlogan(ref);
+      return h(BrandMark, { size, ref });
+    }
+
     return {
       inject: ['slots', 'locale', 'sessions'],
       apply(ctx) {
@@ -728,7 +914,7 @@ body{
               try {
                 injectWorkspaceMenu(menu);
               } catch (error) {
-                console.warn('[sidebar-marks] workspace menu injection failed:', error);
+                console.warn('[ygelon-skin] workspace menu injection failed:', error);
               }
             }
             if (rowsChanged) scheduleDecorate();
@@ -792,7 +978,7 @@ body{
         // shipped MenuItemButton supplies its exact look and menu behavior.
         ctx.effect(() => ctx.slots.inject('sidebar.workspaces.session.menu.item', () => ctx.slots.register({
           name: 'sidebar.workspaces.session.menu.item',
-          id: 'sidebar-marks.mark',
+          id: 'ygelon-skin.mark',
           order: 470,
           locale: NS,
         }, MarkMenuItem)));
@@ -801,10 +987,28 @@ body{
         // component so its portal and timing match the rest of the shell.
         ctx.effect(() => ctx.slots.inject('shell.overlay', () => ctx.slots.register({
           name: 'shell.overlay',
-          id: 'sidebar-marks.overlay',
+          id: 'ygelon-skin.overlay',
           order: 50,
           locale: NS,
         }, MarkOverlay)));
+
+        // 品牌位：侧栏标志 / 名称 + 空会话标志（标语由 HeroMark 结构接管）。
+        for (const [name, component] of [
+          ['sidebar.brand.mark', BrandMark],
+          ['sidebar.brand.name', BrandName],
+          ['conversation.hero.brand.mark', HeroMark],
+        ]) {
+          ctx.effect(() => ctx.slots.inject(name, () => {
+            try {
+              return ctx.slots.register({ name, id: 'ygelon-skin.brand.' + name.split('.').pop(), priority: BRAND_PRIORITY }, component);
+            } catch (error) {
+              console.warn('[ygelon-skin] brand slot "' + name + '" registration failed', error);
+              return () => {};
+            }
+          }));
+        }
+        installBrowserBrand(ctx);
+        installSloganFallback(ctx);
 
         selfCheck(ctx, NS, [
           {
@@ -825,6 +1029,14 @@ body{
                 node = node.parentElement;
               }
               return false;
+            },
+          },
+          {
+            anchor: '品牌槽位 sidebar.brand.name',
+            impact: '侧栏名称回退成官方品牌（不再显示 ygelon）',
+            probe: () => {
+              const col = document.querySelector('[class*="sidebarCol"]');
+              return col !== null && (col.textContent ?? '').includes(BRAND);
             },
           },
         ]);

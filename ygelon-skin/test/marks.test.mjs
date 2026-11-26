@@ -12,12 +12,12 @@ import {
 } from '../marks.js';
 
 /**
- * Storage rules of `@local/sidebar-marks`: the marks document is normalized on
+ * Storage rules of `@local/ygelon-skin`: the marks document is normalized on
  * both sides of the disk boundary, and a corrupt document is kept beside the
  * file instead of silently dropped.
  */
 
-const ROOT = await mkdtemp(path.join(tmpdir(), 'sidebar-marks-'));
+const ROOT = await mkdtemp(path.join(tmpdir(), 'ygelon-skin-'));
 const FILE = marksFile(ROOT);
 
 async function fresh() {

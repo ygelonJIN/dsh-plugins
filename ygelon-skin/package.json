@@ -1,9 +1,9 @@
 {
-  "name": "@local/sidebar-marks",
-  "version": "0.1.1",
+  "name": "@local/ygelon-skin",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
-  "description": "Sidebar marks: toggle a black underline on conversations and workspaces from the \"…\" menus, and give the open conversation and running rows a stronger look.",
+  "description": "Ygelon 皮肤：品牌位（侧栏标志 + 名称 ygelon Harness、空会话标志 + All For Humans 标语、标题后缀、favicon）+ 侧栏标注与行样式（选中 50% 官方蓝、运行 20%、悬停 12%，工作区组卡片纯白）。",
   "scripts": {
     "test": "node test/marks.test.mjs && node test/route.test.mjs && node test/client.test.mjs"
   },
@@ -31,7 +31,9 @@
       "inject": [
         "@deepseek-ai/dsh-api-session-controller",
         "@deepseek-ai/dsh-api-workspace-controller",
-        "@deepseek-ai/dsh-client-ui-workspace"
+        "@deepseek-ai/dsh-client-ui-workspace",
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-ui-conversation"
       ]
     }
   }

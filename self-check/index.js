@@ -2,9 +2,9 @@
  * Host half of @local/self-check.
  *
  * The panel itself ships in ./client. This half exists for one reason: the
- * browser cannot read `<DSH_HOME>/storages/self-check/*.json`, and the two
- * host-only plugins (workspace-ledger, approval-alert) have no client half to
- * write `localStorage['dsh.self-check']`. The route below hands those records
+ * browser cannot read `<DSH_HOME>/storages/self-check/*.json`, and the
+ * host-only plugin (usage-cost-ledger; approval-alert retired 2026-11-26) has no
+ * client half to write `localStorage['dsh.self-check']`. The route below hands those records
  * to the panel, so a denied notification permission or a renamed Service is
  * visible in Settings instead of only in a JSON file.
  */
@@ -19,8 +19,7 @@ const DIR = join(process.env.DSH_HOME ?? join(homedir(), '.dsh'), 'storages', 's
 
 /** display name in the panel → file stem written by the host half. */
 const HOST = [
-  ['@local/workspace-ledger', 'workspace-ledger'],
-  ['@local/approval-alert', 'approval-alert'],
+  ['@local/usage-cost-ledger', 'usage-cost-ledger'],
 ];
 
 /** Normalize one on-disk record; unknown shape counts as "no result". */

@@ -1,5 +1,5 @@
 // 宿主半路由的回归测试：从 <DSH_HOME>/storages/self-check/*.json 读纯宿主
-// 插件的结果（workspace-ledger / approval-alert），浏览器读不到文件，只能靠它。
+// 插件的结果（usage-cost-ledger；approval-alert 已退役），浏览器读不到文件，只能靠它。
 //
 // 跑：node test/host.test.mjs
 import assert from 'node:assert/strict';
@@ -25,25 +25,17 @@ const get = async () => (await routes[0].fetch()).json();
 
 let body = await get();
 assert.deepEqual(body.files, {});
-assert.deepEqual(body.missing.sort(), ['@local/approval-alert', '@local/workspace-ledger']);
+assert.deepEqual(body.missing.sort(), ['@local/usage-cost-ledger']);
 
-await writeFile(join(dir, 'workspace-ledger.json'), JSON.stringify({ ok: true, misses: [], at: 7 }));
-await writeFile(join(dir, 'approval-alert.json'), JSON.stringify({
-  ok: false,
-  misses: [{ anchor: 'macOS 通知权限', impact: '审批横幅不弹', hint: '去系统设置打开' }],
-  at: 8,
-}));
+await writeFile(join(dir, 'usage-cost-ledger.json'), JSON.stringify({ ok: true, misses: [], at: 7 }));
 
 body = await get();
-assert.equal(body.files['@local/workspace-ledger'].ok, true);
-assert.equal(body.files['@local/approval-alert'].ok, false);
-assert.equal(body.files['@local/approval-alert'].misses[0].hint, '去系统设置打开');
+assert.equal(body.files['@local/usage-cost-ledger'].ok, true);
 assert.equal(body.missing.length, 0);
 
-await writeFile(join(dir, 'approval-alert.json'), '{ bad json');
+await writeFile(join(dir, 'usage-cost-ledger.json'), '{ bad json');
 body = await get();
-assert.deepEqual(body.missing, ['@local/approval-alert']);
-assert.equal(body.files['@local/workspace-ledger'].ok, true);
+assert.deepEqual(body.missing, ['@local/usage-cost-ledger']);
 
 await rm(HOME, { recursive: true, force: true });
 console.log('host route ok');

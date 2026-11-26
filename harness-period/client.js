@@ -98,11 +98,17 @@ window.__ModuleLoader__.load({
         ? off.weekdays.filter((value) => Number.isInteger(value) && value >= 1 && value <= 7)
         : [];
       const holidays = Array.isArray(off.holidays) ? off.holidays.filter(validDateKey) : [];
+      // 调休上班日：法定周末但按工作日算峰谷的那几天。
+      const rawWorkdays = Array.isArray(off.workdays)
+        ? off.workdays
+        : (Array.isArray(off.makeup_workdays) ? off.makeup_workdays : off.workday_dates);
+      const workdays = Array.isArray(rawWorkdays) ? rawWorkdays.filter(validDateKey) : [];
       return {
         timezone,
         peakWindows: windows.length > 0 ? windows : DEFAULT_WINDOWS,
         weekdays: weekdays.length > 0 ? weekdays : DEFAULT_WEEKDAYS,
         holidays,
+        workdays,
       };
     }
 
@@ -141,8 +147,10 @@ window.__ModuleLoader__.load({
     }
 
     function classify(zoned, config) {
-      if (!config.weekdays.includes(zoned.weekday)) return 'offpeak';
       if (config.holidays.includes(zoned.dateKey)) return 'offpeak';
+      // 调休上班日即使落在周六周日也按工作日判时段。
+      const makeup = Array.isArray(config.workdays) && config.workdays.includes(zoned.dateKey);
+      if (!makeup && !config.weekdays.includes(zoned.weekday)) return 'offpeak';
       const minutes = zoned.hour * 60 + zoned.minute;
       for (const window of config.peakWindows) {
         const start = clockMinutes(window[0]);

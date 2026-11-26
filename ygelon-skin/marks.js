@@ -3,7 +3,7 @@ import path from 'node:path';
 import { homedir } from 'node:os';
 
 /**
- * Durable marks for `@local/sidebar-marks`.
+ * Durable marks for `@local/ygelon-skin`.
  *
  * The sidebar shows one kind of mark, keyed by the ids the Host already owns:
  * a color mark on Sessions (`session-…`) and Workspaces (registry id).
@@ -168,7 +168,7 @@ async function quarantine(file) {
   const target = `${file}.corrupt-${new Date().toISOString().replaceAll(':', '-')}`;
   try {
     await rename(file, target);
-    console.warn('[sidebar-marks] unreadable marks moved to', target);
+    console.warn('[ygelon-skin] unreadable marks moved to', target);
   } catch (error) {
     if (error !== null && typeof error === 'object' && error.code === 'ENOENT') return;
     throw error;

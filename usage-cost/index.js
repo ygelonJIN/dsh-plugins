@@ -8,7 +8,8 @@ import { z } from 'zod';
  * Billing period rule (Asia/Shanghai, no DST):
  *   - Monday-Friday (excluding the holiday list): 09:00-12:00 and 14:00-18:00
  *     are peak; everything else is off-peak.
- *   - Weekends and listed holidays are off-peak all day.
+ *   - Weekends and listed holidays are off-peak all day, except dates listed as
+ *     makeup workdays (调休上班日), which follow the weekday rule.
  *
  * The period is picked from the moment the step STARTED, not from the moment
  * the message finished: a stream that crosses 12:00 or 18:00 belongs to the
@@ -32,6 +33,20 @@ const DEFAULT_HOLIDAYS = [
   '2026-10-01', '2026-10-02', '2026-10-03', '2026-10-04', '2026-10-05',
   '2026-10-06', '2026-10-07',
   '2027-01-01', '2027-01-02', '2027-01-03',
+  '2027-02-05', '2027-02-06', '2027-02-07', '2027-02-08', '2027-02-09',
+  '2027-02-10', '2027-02-11', '2027-02-12', '2027-02-13',
+  '2027-04-03', '2027-04-04', '2027-04-05',
+  '2027-05-01', '2027-05-02', '2027-05-03', '2027-05-04', '2027-05-05',
+  '2027-06-09', '2027-09-15',
+  '2027-10-01', '2027-10-02', '2027-10-03', '2027-10-04', '2027-10-05',
+  '2027-10-06', '2027-10-07',
+];
+
+// 内置调休上班日(补班日):法定周末但要上班,按工作日算高峰。
+// 2027:1/31(日)、2/14(日)、5/8(六)、9/26(日)、10/9(六)。
+// 可通过插件的 config.workdayDates 覆盖。
+const DEFAULT_WORKDAYS = [
+  '2027-01-31', '2027-02-14', '2027-05-08', '2027-09-26', '2027-10-09',
 ];
 
 const DEFAULT_PEAK_WINDOWS = [['09:00', '12:00'], ['14:00', '18:00']];
@@ -83,10 +98,14 @@ function minutesOfClock(clock) {
   return hours * 60 + minutes;
 }
 
-function periodOf(epochMs, holidays, peakWindows) {
+function periodOf(epochMs, holidays, peakWindows, workdays) {
   const local = new Date(epochMs + SHANGHAI_OFFSET_MS);
   const weekday = local.getUTCDay(); // 0=Sun ... 6=Sat
-  if (weekday === 0 || weekday === 6 || holidays.has(shanghaiDateKey(epochMs))) return 'offpeak';
+  const dateKey = shanghaiDateKey(epochMs);
+  if (holidays.has(dateKey)) return 'offpeak';
+  // 调休上班日落在周末时仍按工作日判时段。
+  const makeup = workdays !== undefined && workdays.has(dateKey);
+  if (!makeup && (weekday === 0 || weekday === 6)) return 'offpeak';
   const minutes = local.getUTCHours() * 60 + local.getUTCMinutes();
   for (const [start, end] of peakWindows) {
     if (minutes >= minutesOfClock(start) && minutes < minutesOfClock(end)) return 'peak';
@@ -158,6 +177,7 @@ function withRoute(routes, route, period, buckets, delta) {
 
 export function apply(ctx, config = {}) {
   const holidays = new Set(config.holidayDates ?? DEFAULT_HOLIDAYS);
+  const workdays = new Set(config.workdayDates ?? DEFAULT_WORKDAYS);
   const peakWindows = config.peakWindows ?? DEFAULT_PEAK_WINDOWS;
 
   ctx.inject(['sessionProjections'], (scope) => {
@@ -219,7 +239,7 @@ export function apply(ctx, config = {}) {
         }
 
         const route = event.type === 'assistant/message' ? routeKeyOf(event.data.message) : null;
-        const period = periodOf(pricedAt, holidays, peakWindows);
+        const period = periodOf(pricedAt, holidays, peakWindows, workdays);
         const routes = route === null ? state.routes : withRoute(state.routes, route, period, buckets, 1);
         return { routes, slot: { turn, step, route, period, buckets } };
       },

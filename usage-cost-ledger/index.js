@@ -13,11 +13,11 @@ import { homedir } from 'node:os';
  * zero.
  */
 
-export const name = 'workspace-ledger';
+export const name = 'usage-cost-ledger';
 
 export const inject = ['connection', 'sessionQuery', 'subprocess'];
 
-const LEDGER_PATH = '/api/workspace-ledger.summary';
+const LEDGER_PATH = '/api/usage-cost-ledger.summary';
 
 /** Shared self-check record: the Settings → Plugins tab reads these files. */
 const SELF_CHECK_DIR = join(process.env.DSH_HOME ?? join(homedir(), '.dsh'), 'storages', 'self-check');
@@ -273,13 +273,13 @@ export function apply(ctx) {
     if (value === undefined) {
       misses.push({
         anchor: 'Service ' + service,
-        impact: '/api/workspace-ledger.summary 不可用',
+        impact: '/api/usage-cost-ledger.summary 不可用',
       });
     }
   }
-  void writeSelfCheck('workspace-ledger', misses).catch(() => {});
+  void writeSelfCheck('usage-cost-ledger', misses).catch(() => {});
   for (const miss of misses) {
-    console.warn('[workspace-ledger] 自检：' + miss.anchor + ' 不存在 → ' + miss.impact);
+    console.warn('[usage-cost-ledger] 自检：' + miss.anchor + ' 不存在 → ' + miss.impact);
   }
   ctx.connection.fetch.register({
     path: LEDGER_PATH,

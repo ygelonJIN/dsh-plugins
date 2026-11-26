@@ -18,13 +18,11 @@ window.__ModuleLoader__.load({
     const CLIENT = [
       '@local/usage-cost',
       '@local/harness-period',
-      '@local/skin',
       '@local/session-delete',
       '@local/session-undo',
-      '@local/sidebar-marks',
+      '@local/ygelon-skin',
       '@local/self-check',
       '@local/prompt-inject',
-      '@local/cookie-clean',
     ];
 
     /**
@@ -34,8 +32,7 @@ window.__ModuleLoader__.load({
      * 面板通过宿主路由 `api/self-check.host` 读。
      */
     const HOST = [
-      '@local/workspace-ledger',
-      '@local/approval-alert',
+      '@local/usage-cost-ledger',
     ];
 
     const DICTS = {

@@ -271,7 +271,7 @@ export function apply(ctx, config = {}) {
     path: SUMMARY_ROUTE,
     methods: ['GET'],
     // 必须显式声明：共享通道的 requestBodyMode 会把 undefined 交给载体，GET 也会被拒成 400。
-    // self-check / workspace-ledger 的 GET 路由同样都写了这一行。
+    // self-check / usage-cost-ledger 的 GET 路由同样都写了这一行。
     requestBody: 'buffered',
     async fetch() {
       try {

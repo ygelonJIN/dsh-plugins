@@ -11,7 +11,7 @@ import { marksFile, readMarks } from '../marks.js';
  * under test.
  */
 
-const ROOT = await mkdtemp(path.join(tmpdir(), 'sidebar-marks-route-'));
+const ROOT = await mkdtemp(path.join(tmpdir(), 'ygelon-skin-route-'));
 const PREVIOUS_HOME = process.env.DSH_HOME;
 process.env.DSH_HOME = ROOT;
 
@@ -49,16 +49,16 @@ async function call(routes, path, body) {
   const routes = harness();
 
   // State starts empty.
-  const initial = await call(routes, '/api/sidebar-marks.state');
+  const initial = await call(routes, '/api/ygelon-skin.state');
   assert.equal(initial.status, 200);
   assert.deepEqual(initial.payload, { ok: true, sessions: {}, workspaces: {} });
 
   // One Session mark, one Workspace mark, then clearing one of them.
-  const marked = await call(routes, '/api/sidebar-marks.mark', { kind: 'session', id: SESSION, color: 'red' });
+  const marked = await call(routes, '/api/ygelon-skin.mark', { kind: 'session', id: SESSION, color: 'red' });
   assert.equal(marked.status, 200);
   assert.equal(marked.payload.sessions[SESSION].color, 'red');
-  await call(routes, '/api/sidebar-marks.mark', { kind: 'workspace', id: WS_B, color: 'blue' });
-  const cleared = await call(routes, '/api/sidebar-marks.mark', { kind: 'session', id: SESSION, color: null });
+  await call(routes, '/api/ygelon-skin.mark', { kind: 'workspace', id: WS_B, color: 'blue' });
+  const cleared = await call(routes, '/api/ygelon-skin.mark', { kind: 'session', id: SESSION, color: null });
   assert.deepEqual(cleared.payload.sessions, {});
   assert.equal(cleared.payload.workspaces[WS_B].color, 'blue');
   const stored = await readMarks(marksFile());
@@ -72,7 +72,7 @@ async function call(routes, path, body) {
     { kind: 'session', id: '', color: 'red' },
     { kind: 'session', id: SESSION, color: 'chartreuse' },
   ]) {
-    const refused = await call(routes, '/api/sidebar-marks.mark', body);
+    const refused = await call(routes, '/api/ygelon-skin.mark', body);
     assert.equal(refused.status, 400);
     assert.equal(refused.payload.ok, false);
   }

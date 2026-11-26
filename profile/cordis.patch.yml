@@ -4,7 +4,7 @@
 - id: agent-default-model
   name: "@deepseek-ai/dsh-agent-default-model"
   config:
-    provider: opencode-go
+    provider: opencode-go-1036
     model: deepseek-v4.1-flash
     reasoningEffort: high
 - id: ui-settings-account
@@ -42,7 +42,41 @@
       xiaomi:
         apiKeyEnv: XIAOMI_API_KEY
       opencode-go:
+        displayName: OpenCode Go joss（Safari）
         apiKeyEnv: OPENCODE_GO_API_KEY
+      opencode-go-1036:
+        displayName: OpenCode Go 1036（Chrome）
+        apiKeyEnv: OPENCODE_GO_2_API_KEY
+        api: openai-completions
+        baseURL: https://opencode.ai/inference/go/v1
+        # OpenCode 推理端点强制要这个头，缺了就是 400 MissingSessionID。
+        # 目录里那条路由是 pi-ai 的 withOpenCodeSessionHeader 自动加的（用会话 id），
+        # 自定义路由没有那层包装，只能在这里写死一个。
+        headers:
+          x-opencode-session: dsh-1036-123ce5e4
+        models:
+          - id: deepseek-v4.1-flash
+            name: deepseek-v4.1-flash
+            input:
+              - text
+              - image
+            # 容量跟 opencode-go 目录里这个模型一致（自定义路由不写就走兜底 1e6 / 128000）
+            contextWindow: 1000000
+            maxTokens: 384000
+            # 不写这段，适配器认为这个模型不推理，选择器不给任何思考档位
+            reasoningEfforts:
+              "off":
+              low: low
+              high: high
+              max: max
+            # 自定义路由吃不到目录里的 compat，按目录原样抄一份，思考才按 DeepSeek 方言发
+            compat:
+              thinkingFormat: deepseek
+              requiresReasoningContentOnAssistantMessages: true
+              maxTokensField: max_tokens
+              supportsStore: false
+              supportsDeveloperRole: false
+              supportsStrictMode: true
 
 - insert:
     - id: prompt-inject

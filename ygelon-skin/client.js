@@ -100,6 +100,18 @@ body{
 [data-row-key][data-row-key][data-row-key][aria-selected=true] [class*="_chevron"],
 [data-row-key][data-row-key][data-row-key][aria-selected=true] .sm-run,
 [data-row-key][data-row-key][data-row-key][aria-selected=true] svg[data-state=ongoing]{color:var(--dsw-alias-label-on-color)}
+/* 悬停才露出来的行内动作按钮（省略号 / 置顶 / 归档）图标写死在官方按钮上（灰），
+   压在实心蓝上读不清；选中行里点名它俩的 svg 翻白。官方类名沿用 skin 时代的锚点：
+   rowActions 是动作条、iconButton 是按钮本身。 */
+[data-row-key][data-row-key][data-row-key][aria-selected=true] [class*="rowActions"] svg,
+[data-row-key][data-row-key][data-row-key][aria-selected=true] [class*="iconButton"] svg{color:var(--dsw-alias-label-on-color)}
+/* 按钮自己的悬停底是给浅色行的灰白，落在蓝底上会把白图标吃掉，换成半透明白。 */
+[data-row-key][data-row-key][data-row-key][aria-selected=true] [class*="rowActions"] button:hover,
+[data-row-key][data-row-key][data-row-key][aria-selected=true] [class*="rowActions"] button:focus-visible,
+[data-row-key][data-row-key][data-row-key][aria-selected=true] [class*="iconButton"]:hover,
+[data-row-key][data-row-key][data-row-key][aria-selected=true] [class*="iconButton"]:focus-visible{
+  background-color:color-mix(in srgb,var(--dsw-alias-label-on-color) 20%,transparent)
+}
 [data-row-key][data-row-key][data-row-key][aria-selected=true][data-sm-mark] [data-sm-title]{text-decoration-color:var(--dsw-alias-label-on-color)}
 [data-row-key^=session] svg[data-state=ongoing]{color:var(--dsw-alias-label-primary);transform:scale(1.25)}
 .sm-run{display:inline-flex;align-items:center;gap:2px;height:20px;flex:none;color:var(--dsw-alias-label-primary)}
